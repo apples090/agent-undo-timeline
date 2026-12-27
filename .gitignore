@@ -1,0 +1,4 @@
+.agent-undo/
+__pycache__/
+*.pyc
+.venv/
