@@ -32,6 +32,18 @@ python3 agent_undo.py diff 0
 python3 agent_undo.py rollback 0
 python3 agent_undo.py rollback before-refactor
 python3 agent_undo.py rollback last
+
+# verify integrity / 复核完整性
+python3 agent_undo.py verify last --worktree
+python3 agent_undo.py verify all
+
+# iOS-style HTML timeline UI / 生成时间线界面
+python3 agent_undo.py ui
+
+# self-loop: watch + auto-snapshot + auto-verify on change
+# 自循环：自己循环巡检，文件一变自动快照+复核，Ctrl+C 停止
+python3 agent_undo.py loop --interval 5
+python3 agent_undo.py loop --interval 2 --max-rounds 100
 ```
 
 ## Why / 为什么
@@ -61,8 +73,41 @@ AI 改得快，也会改错。Git 只救已提交的。这里全文件快照毫�
 | `list` | Show timeline / 时间线 |
 | `diff [ref]` | Diff vs snapshot / 差异 |
 | `rollback [ref]` | Restore snapshot / 回滚 |
+| `verify [ref\|all] [--worktree]` | Verify blobs / worktree / 复核完整性 |
+| `ui [-o out.html] [--no-open]` | iOS-style HTML timeline / 时间线界面 |
+| `loop [--interval S] [--max-rounds N]` | Self-loop watch / 自循环巡检 |
 
 `ref` = index (`0`), snapshot id, label, or `last`.
+
+## Auto-verify / 自动复核
+
+Every `init` / `snapshot` / `run` / `rollback` / `loop` auto-verifies:
+blob hashes match the manifest, and after rollback the worktree is compared
+file-by-file against the target snapshot. Rollback aborts if the target
+snapshot fails verify. Add `--no-verify` to skip.
+
+每次快照/运行/回滚/自循环后自动复核：blob 哈希与清单一致、回滚后工作区
+与目标快照逐文件比对；目标快照复核不过则中止回滚。`--no-verify` 可跳过。
+
+## Self-loop / 自循环
+
+`loop` keeps running on its own: checks every `--interval` seconds
+(default 5), and whenever files change it auto-snapshots and auto-verifies.
+`--max-rounds` caps the rounds; Ctrl+C stops gracefully. Verify failure
+stops the loop immediately.
+
+`loop` 自己循环运行：每 `--interval` 秒（默认 5）巡检，文件一变自动
+快照+复核；`--max-rounds` 限轮次防无限，Ctrl+C 优雅停止，
+复核失败立即停。
+
+## Timeline UI / 时间线界面
+
+`ui` generates a single-file iOS-style HTML timeline (light/dark auto,
+snapshot cards, diff highlighting, verified badges, copy-rollback-command
+buttons). Static preview — rollback itself runs via CLI.
+
+`ui` 生成单文件 iOS 风格 HTML 时间线（深浅色自动、快照卡片、diff 高亮、
+复核徽章、复制回滚命令按钮）。静态预览，回滚通过 CLI 执行。
 
 ## License
 
